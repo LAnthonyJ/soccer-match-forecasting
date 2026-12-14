@@ -1,3 +1,5 @@
+> Historical development notes. For the separate time holdout and market comparison, see the [evaluation and scoring script](docs/evaluation/README.md).
+
 # Football AI Predictor project progress
 
 The June 28, 2026 project snapshot compares national-team match predictions with Pinnacle's home/draw/away prices. The later production-readiness update follows the modeling results.

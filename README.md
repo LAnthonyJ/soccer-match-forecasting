@@ -2,6 +2,10 @@
 
 Estimate the outcome of an international football match from the command line, or explore scheduled fixtures in the mobile web app. Each forecast includes win, draw and loss probabilities, expected goals and likely scorelines.
 
+## Evaluation
+
+I checked chronological forecasts on **4,257 matches** and compared three forecasts on **193 matches** with aligned 90-minute results. The combined forecast got one more result right than the market, but its log loss was worse. [Read the comparison and recompute the scores](docs/evaluation/README.md)
+
 ## Run your first forecast
 
 From the repository root, create a Python 3.11 virtual environment. On Windows with PowerShell, run the following commands.
