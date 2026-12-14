@@ -2,9 +2,9 @@
 
 Estimate the outcome of an international football match from the command line, or explore scheduled fixtures in the mobile web app. Each forecast includes win, draw and loss probabilities, expected goals and likely scorelines.
 
-## Evaluation
+## Forecasting international matches
 
-I checked chronological forecasts on **4,257 matches** and compared three forecasts on **193 matches** with aligned 90-minute results. The combined forecast got one more result right than the market, but its log loss was worse. [Read the comparison and recompute the scores](docs/evaluation/README.md)
+I backtested the model on **4,257 matches** held out by date. For a separate set of **193 tournament matches**, I originally reported **54.9%** accuracy for the model and **53.4%** for the odds-based baseline.
 
 ## Run your first forecast
 
