@@ -1,0 +1,14 @@
+# Release and recovery checks
+
+The last pre-rename deployment was public-data commit 2653b17ccbe89130059dcc61615b91c3e4cb3d1a. Its original snapshot SHA-256 is f0253a4155782b6182a5794b2de7bca2c7634928335659c8da21136d4b92b479. Replaying it under the renamed repository must yield one witnessed pilot forecast waiting for a result. The December snapshot adds the result. It retains the public evidence URLs verbatim. Unwitnessed forecasts stay outside the independent score.
+
+1. Check out the desired data commit into a separate directory. Set EPL_EVIDENCE_REPO to LAnthonyJ/soccer-match-forecasting and EPL_EVIDENCE_ISSUE to 1. Run `python -m epl_agent snapshot verify ../incoming`, then `python -m epl_agent export ../preview --snapshot ../incoming`. Never use the production data directory for a replay.
+2. Run `python -m unittest discover -s tests`, `python scripts/check_release.py`, and from frontend run `npm ci`, `npm run build` and `npm run test:browser`. Inspect the sample at mobile and desktop widths. Check the replay, offline recovery, receipt hash and report download.
+3. Publish the verified data branch first and update .github/epl-public-data-sha on epl-v1. Read back code-commit.txt, public-data-commit.txt, batch.json and board.json with a signed-out client. Check latest confirmed result separately from heartbeat and provider timestamps.
+4. To roll back, repin a known verified data commit with the rename-compatible reader and rebuild. Revert UI changes independently if needed. Keep the public-data history, receipts, original registration, pending queue and production databases intact. Return the pin to the newest verified data after validation.
+5. Before a collector cutover, verify backups and run Check and Probe under the actual task identity. If either fails, leave local collection running. Outside a freeze window stop only the owned worker, confirm lock release, back up again and check the account and paths. Install one worker. Reconcile any ambiguous receipt with the inventory before retrying. Never backdate a missed window.
+6. Watch the read-only default-branch workflow for 48 hours. Verify an actual new observation in the public snapshot and its subsequent settlement. If a source is unavailable, inspect its last success and pending fixtures. No quotes means no paired market sample.
+
+## Mobile usability protocol
+
+Pending human testing. Ask five consenting football fans to use their own phones. From the dashboard, follow a team, find its next game, locate a frozen record, check a result and share the correct revision. Have them explain a preview, a freeze and the highest probability in their own words. Record only an anonymous participant number, elapsed seconds, completion, confusion, blocking step and severity. Aim for four completions within 90 seconds and no confusion about an unverified forecast. Ask separately about return use after the next round. Automated checks do not count toward this target.

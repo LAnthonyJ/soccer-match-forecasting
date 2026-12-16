@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 
 import requests
 
-from . import data, schedule
+from . import data, schedule, observations
 from .evidence import audit_public, store_collector_audit
 from .evaluation import formal_report, public_ledger
 from .market import PROTOCOL, canonical, digest, instant, root_dir
@@ -114,11 +114,11 @@ def _record_shape(row, version):
 
 def _operations_shape(batch, as_of):
     ops = batch.get("operations", {})
-    _only(ops,"heartbeat_at upload_sha upload_at deployed_sha deployed_at publication_status checked_at sync_status")
+    _only(ops,"heartbeat_at upload_sha upload_at deployed_sha deployed_at publication_status checked_at sync_status openfootball_last_success openligadb_last_success")
     for key,value in ops.items():
         if value is None:
             continue
-        if key.endswith("_at"):
+        if key.endswith(("_at","_last_success")):
             if instant(value)>as_of:
                 raise ValueError("Collector status is newer than the snapshot")
         elif key.endswith("_sha"):
@@ -146,7 +146,7 @@ def _operations_shape(batch, as_of):
 
 
 def _validate(batch, version=FORMAT):
-    extra = "" if version == LEGACY_FORMAT else " operations deployments"
+    extra = "" if version == LEGACY_FORMAT else " operations deployments observations"
     _only(batch,"as_of fixtures versions overlay ledger seasons_health"+extra)
     as_of = instant(batch["as_of"])
     if as_of>datetime.now(UTC):
@@ -156,6 +156,7 @@ def _validate(batch, version=FORMAT):
     ledger = batch["ledger"]
     _only(ledger,"registration registration_evidence health records")
     reg = ledger["registration"]
+    observations.validate(batch.get("observations",[]),as_of,batch["fixtures"]+batch["versions"],(reg or {}).get("model"))
     if reg is not None:
         _only(reg,"protocol model created seasons")
         if digest(reg["protocol"])!=digest(PROTOCOL):
@@ -304,6 +305,7 @@ def export_bundle(directory, *, root=None, session=None):
     db = root/"fixtures.sqlite3"
     ledger = public_ledger(root)
     worker_state = operations.public_state(root)
+    observed = observations.read(root)
     deployments = operations.public_deployments(root)
     # Network reads below use this instant, including when the issue receives another forecast later.
     stamp = datetime.now(UTC)
@@ -317,6 +319,8 @@ def export_bundle(directory, *, root=None, session=None):
               "overlay":data.openligadb_overlay(db,as_of=stamp),"operations":worker_state,"deployments":deployments,
              "ledger":{k:ledger[k] for k in ("registration","registration_evidence","records","health")},
              "seasons_health":{s:data.season_health(db,s,matches=rows,now=stamp) for s in sorted({r["season"] for r in rows})}}
+    if observed:
+        batch["observations"] = observed
     verified,scores = _check(batch,expected_issue(),session)
     envelope = {"format":FORMAT,"sha256":digest(batch),"data":batch,"scores":scores}
     _write_atomic(Path(directory)/NAME,(canonical(envelope)+"\n").encode("utf8"))

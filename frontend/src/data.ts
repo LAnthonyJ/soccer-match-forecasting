@@ -24,7 +24,15 @@ export interface Prediction {
   cutoff:string; model_version:string; samples:[number,number];
   form?:Record<'home'|'away',{gf:number;ga:number;points:number}>; source:'replay'|'frozen'|'preview'|'reconstruction';
 }
+export interface Receipt extends FixtureTrace {
+  id:string; kickoff:string; model_version:string; a:Triple; evidence?:string;
+}
+export type GameSlot = [string,string,string,string|null,number,number|null,number|null]
 export interface Fixture {
+  schedule_revision?:number; frozen_record?:Receipt; superseded?:Receipt[];
+  observations?:{hours:number;observed:string;model_version:string;a:Triple}[]
+  result_history?:[string,[number,number]][];
+
   partial?:boolean;
   trace?:FixtureTrace; trace_answer?:string;
   schedule_status?:string; schedule_source?:string|null; schedule_window?:string;
@@ -59,6 +67,7 @@ export interface Dashboard {
   health?:Health; public_snapshot?:boolean; archive_seasons?:string[]; last_scored_date?:string|null; last_complete_season?:string|null; team_aliases?:Record<string,string[]>; report:Report
 }
 export interface FanBoard {
+  sync_status?:string; schedule?:GameSlot[]; latest_confirmed_score_date?:string; settled_through?:string;
   schema:'fan-board/v1'; fixtures:Fixture[]; current_season:string; current_week:string;
   current_id:string; season_finished:boolean; updated_at:string; week_catalog:Record<string,string[]>;
   team_aliases:Record<string,string[]>; public_snapshot:boolean; fixed_snapshot_url?:string|null;

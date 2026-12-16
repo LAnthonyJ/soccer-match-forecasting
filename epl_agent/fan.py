@@ -65,6 +65,9 @@ def match_card(game, now):
     card["prediction"] = ({k:p.get(k) for k in ("source","a","cutoff")}
                           if p and can_preview(game,now) else None)
     card["partial"] = True
+    for key in ("schedule_revision","frozen_record","superseded","result_history","observations","result_source"):
+        if game.get(key) is not None:
+            card[key] = game[key]
     return card
 
 
@@ -91,6 +94,14 @@ def _live_round(matches, season, week, now):
     return [details.get(m["id"],m) for m in rows]
 
 
+def season_index(board, active, now):
+    board.update(service.score_watermark(active, board["current_season"], now))
+    board["schedule"] = [[m["id"],m["home"],m["away"],m.get("kickoff_utc") if m.get("schedule_status")=="verified" else None,
+                          m.get("schedule_revision",0),None if m.get("source_conflict") else m.get("hg"),
+                          None if m.get("source_conflict") else m.get("ag")] for m in active]
+    return board
+
+
 def live_board():
     now = datetime.now(timezone.utc)
     revision = live_revision()
@@ -104,7 +115,7 @@ def live_board():
     board["batch_id"] = revision
     if can_preview(current,now):
         board["valid_until"] = current["kickoff_utc"]
-    return board
+    return season_index(board,active,now)
 
 
 def live_round(season, week):
@@ -121,7 +132,11 @@ def live_fixture(fid):
     now = datetime.now(timezone.utc)
     if can_preview(match,now):
         return service.prediction(fid,matches=matches,now=now)
-    return {**match_card(match,now),"partial":False}
+    ledger = public_ledger()
+    game = dict(match,freeze_reason=None,market_reason=None)
+    if any(r["id"] == fid for r in ledger["records"]):
+        service._attach_trace([game], matches, ledger, service.formal_report(matches,ledger,now), now)
+    return {**match_card(game,now),"partial":False}
 
 
 def write_season(directory, season, games, now):
@@ -147,5 +162,6 @@ def export_board(full, matches):
     current = next(m for m in active if m["id"]==full["current_id"])
     board = board_payload(active,season,current,week_catalog(matches),now,finished(active),
                           full["public_snapshot"],full.get("fixed_snapshot_url"))
+    board["source_conflicts"] = sum(bool(m.get("source_conflict")) for m in active)
     board["batch_id"] = full.get("batch_id", full["updated_at"])
-    return board
+    return season_index(board,active,now)

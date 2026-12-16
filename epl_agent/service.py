@@ -361,6 +361,16 @@ def _attach_trace(games,matches,ledger,report,now,snapshot=None):
     versions = data.load_versions(root_dir()/"fixtures.sqlite3") if snapshot is None else snapshot["versions"]
     deployments = operations.public_deployments() if snapshot is None else snapshot.get("deployments",[])
     lifecycle.attach(games,matches,versions,ledger,report,deployments,now)
+    from . import observations
+    points = observations.read() if snapshot is None else snapshot.get("observations",[])
+    for game in games:
+        series = [r for r in points if (r["id"],r["kickoff"],r["revision"]) ==
+                  (game["id"],game.get("kickoff_utc"),game["trace"]["revision"])]
+        receipt = game.get("frozen_record")
+        if receipt:
+            series.append(dict(hours=24,observed=receipt["frozen"],model_version=receipt["model_version"],a=receipt["a"]))
+        if series:
+            game["observations"] = sorted(series,key=lambda r:-r["hours"])
     for game in games:
         if game.get("schedule_status") == "verified" and game.get("kickoff_utc"):
             game["schedule_window"] = schedule.protocol_window_text(game)
@@ -398,7 +408,12 @@ def export_history_assets(directory, dashboard_dict, *, snapshot=None):
     captures = {(r["id"],r["kickoff"],r["revision"]):r for r in ledger["records"]}
     previous = {r["id"] for r in ledger["records"]}
     as_of = instant(dashboard_dict["updated_at"])
-    save(directory/"board.json",fan.export_board(dashboard_dict,source))
+    board = fan.export_board(dashboard_dict,source)
+    if snapshot:
+        ops = snapshot.get("operations",{})
+        for key in ("heartbeat_at","openfootball_last_success","openligadb_last_success","sync_status"):
+            board[key] = ops.get(key)
+    save(directory/"board.json",board)
     replays = _history_for(snapshot)[0]
     season_dir = directory/"seasons"
     season_dir.mkdir(exist_ok=True)

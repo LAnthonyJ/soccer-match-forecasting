@@ -12,7 +12,7 @@ import requests
 from .market import instant, root_dir
 
 PUBLIC_FIELDS = ("heartbeat_at", "upload_sha", "upload_at", "deployed_sha", "deployed_at",
-                 "publication_status", "checked_at", "sync_status")
+                 "publication_status", "checked_at", "sync_status", "openfootball_last_success", "openligadb_last_success")
 
 
 def stamp():

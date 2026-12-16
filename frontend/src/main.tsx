@@ -1,8 +1,9 @@
+import { Watch } from './Archive'
 import { useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { FanList, Featured, WeekTools, featuredGame, type Filters } from './FanBoard'
 import { type FanBoard, type Fixture, type Report as Scores, fetchFanBoard, fetchFanRound, fetchFanFixture, isStatic, weekOf } from './data'
-import { fanPhase, localZoneLabel } from './fanFixture'
+import { localZoneLabel } from './fanFixture'
 import './base.css'
 import './FanBoard.css'
 
@@ -120,8 +121,15 @@ function App(){
   useEffect(()=>{if(id)void loadMatch().catch(()=>{})},[id])
   const card=data?.fixtures.find(f=>f.id===id)
   const selectedDetail=detail?.id===id?detail:null
-  const summaryOnly=card&&['finished','conflict','waiting'].includes(fanPhase(card,now))
-  const displayFixture=summaryOnly?card:selectedDetail
+  const historical=data?.public_snapshot&&now-Date.parse(data.updated_at)>86400000
+  const safe=(g:Fixture)=>historical&&g.prediction?.source==='preview'?{...g,prediction:null,freeze_note:'历史快照 · 已暂停动态预览'}:g
+  // The board leads a rolling deployment. Never let a cached detail overwrite its score.
+  const aligned=card&&selectedDetail&&card.kickoff_utc===selectedDetail.kickoff_utc&&
+    card.schedule_revision===selectedDetail.schedule_revision&&card.hg===selectedDetail.hg&&
+    card.ag===selectedDetail.ag&&!!card.source_conflict===!!selectedDetail.source_conflict
+  const displayFixture=card&&!card.prediction
+    ?(aligned?{...selectedDetail,...card,partial:false}:card)
+    :selectedDetail?safe(selectedDetail):null
   const selectedWeek=selectedDetail||card
   const defaultSeason=data?.current_season||''
   const season=fromBoard.params.get('season')||selectedWeek?.season||id.match(/^(\d{4}-\d{2})_/)?.[1]||defaultSeason
@@ -131,7 +139,7 @@ function App(){
   const filters:Filters={season,week,q:fromBoard.params.get('q')||'',date:fromBoard.params.get('date')||''}
   const roundKey=season+'|'+week
   const currentRound=!!data&&season===data.current_season&&week===data.current_week
-  const games=currentRound?data.fixtures:round?.key===roundKey?round.games:[]
+  const games=(currentRound?data.fixtures:round?.key===roundKey?round.games:[]).map(safe)
   const showRound=nav.view!=='report'
   const matchView=nav.view==='match'||nav.view==='ask'
   const showList=showRound&&(!matchView||desktop)
@@ -145,14 +153,14 @@ function App(){
     return ()=>c.abort()
   },[needsRound,roundKey,roundTry,data?.batch_id])
   useEffect(()=>{
-    if(!id||!data||summaryOnly)return
+    if(!id||!data)return
     const c=new AbortController();setDetailError('')
     fetchFanFixture(id,c.signal).then(game=>{
       if(game.id!==id)throw new Error()
       if(!c.signal.aborted)setDetail(game)
     }).catch((e:unknown)=>{if(!c.signal.aborted)setDetailError(e instanceof Error&&e.message==='404'?'找不到这场比赛。':'比赛详情暂时无法读取。')})
     return ()=>c.abort()
-  },[id,data,summaryOnly,detailTry])
+  },[id,data,detailTry])
   useLayoutEffect(()=>{
     const restore=pendingScroll.current
     if(nav.view!=='matches'||!restore||!data||(!currentRound&&round?.key!==roundKey))return
@@ -199,9 +207,11 @@ function App(){
     <a className="skip" href="#fan-content" onClick={e=>{e.preventDefault();document.getElementById('fan-content')?.focus()}}>跳到主要内容</a>
     <header className="fan-header"><div className="fan-shell fan-mast"><a className="fan-brand" href="#/matches" aria-label="英超观察台首页">
       <i className="fan-brand-mark" aria-hidden="true"><b/><b/><b/></i>英超观察台</a>
-      <a href="#/matches" className="fan-nav-active">赛程</a>
+      <a href="#/matches" className={reportView?undefined:"fan-nav-active"}>赛程</a>
+      <a href="#/report" className={reportView?"fan-nav-active":undefined}>成绩</a><a href="./about.html">方法</a>
       <span className="fan-zone">{localZoneLabel()}</span></div></header>
     <main id="fan-content" tabIndex={-1} className={'fan-shell fan-main'+(matchView?' is-match':'')}>
+      {data&&<Watch data={data} now={now} teams={nav.view==='matches'}/>}
       {refreshFailed&&<p role="status" className="fan-update-note">暂时无法检查更新，正在显示上次读取的资料。</p>}
       {!data||boardError?<section className="fan-loading" role={boardError?'alert':'status'}><h1>英超赛程</h1>
         <p>{boardError?'赛程暂时无法读取，请检查网络后重试。':'正在读取本轮赛程…'}</p>{boardError&&<button onClick={()=>setBoardTry(n=>n+1)}>重试</button>}</section>:null}

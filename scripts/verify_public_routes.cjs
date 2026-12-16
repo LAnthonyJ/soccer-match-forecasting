@@ -7,7 +7,7 @@ const {chromium} = require('../frontend/node_modules/playwright');
 
 async function main() {
   const root=path.resolve(__dirname,'..');
-  const site=(process.argv[2]||'https://lanthonyj.github.io/worldcup_prediction').replace(/\/$/,'');
+  const site=(process.argv[2]||'https://lanthonyj.github.io/soccer-match-forecasting').replace(/\/$/,'');
   const commit=process.argv[3]||(await readFile(path.join(root,'.github/epl-public-data-sha'),'utf8')).trim();
   assert.match(commit,/^[0-9a-f]{40}$/);
   const browser=await chromium.launch({headless:true,executablePath:process.env.EPL_BROWSER_PATH||undefined});

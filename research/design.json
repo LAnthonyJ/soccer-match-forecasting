@@ -1,0 +1,8 @@
+{
+  "primary": [2018, 2026], "development": [2005, 2018], "partial": [2026, 2027],
+  "season_end_exclusive": true, "window": 3, "minimum": 1140,
+  "ridge": 10.0, "prior": [0,1], "epsilon": 1e-9, "bins": 10,
+  "resamples": 10000, "seed": 20261125,
+  "scope": "Exploratory only. Fit on confirmed previous-season results as of the first cutoff. Fall back to A for incomplete windows, extreme inputs or degenerate targets.",
+  "gate": "Lower 95% bound on LL(A) minus LL(candidate) positive, no increase in Brier or loss of coverage."
+}

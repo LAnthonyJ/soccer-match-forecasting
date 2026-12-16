@@ -2,9 +2,7 @@ name: Publish replay dashboard
 on:
   workflow_dispatch:
   push:
-    branches: [main, epl-v1]
-  schedule:
-    - cron: "23 */3 * * *"
+    branches: [epl-v1]
 permissions:
   contents: read
   issues: read
@@ -15,7 +13,7 @@ concurrency:
 jobs:
   build:
     env:
-      EXPECTED_ISSUE: ${{ github.repository == 'LAnthonyJ/worldcup_prediction' && '1' || vars.EPL_EVIDENCE_ISSUE }}
+      EXPECTED_ISSUE: ${{ github.repository == 'LAnthonyJ/soccer-match-forecasting' && '1' || vars.EPL_EVIDENCE_ISSUE }}
     runs-on: ubuntu-latest
     outputs:
       artifact_id: ${{ steps.artifact.outputs.artifact_id }}
@@ -62,6 +60,7 @@ jobs:
         run: |
           python -m epl_agent export site --snapshot incoming
           echo "$SNAPSHOT_SHA" > site/public-data-commit.txt
+          echo "$GITHUB_SHA" > site/code-commit.txt
       - name: Build standalone historical demo
         if: steps.data.outputs.sha == ''
         env:

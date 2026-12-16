@@ -83,7 +83,7 @@ function PilotReceipt({r,openMatch,publicSnapshot,fixedSnapshot}:{r:Scores;openM
       </>:<p className="muted">待验收。首场比赛完成赛前公开见证、赛果结算和独立核验后，这里将显示见证与单场评分。</p>}
     {publicSnapshot&&<div className="rp-files" aria-label="复算数据下载"><a download href={fixedSnapshot||'./snapshot.json'}>{fixedSnapshot?'本批次固定预测快照 JSON':'预测快照 JSON'} ↓</a>
       <a download href="./merged-seasons.json">合并赛季数据 · ODbL ↓</a><a download href="./openligadb.json">OpenLigaDB 数据 ↓</a></div>}
-    <a className="ledger" href="https://github.com/LAnthonyJ/worldcup_prediction/blob/epl-v1/docs/EVALUATION.md" target="_blank" rel="noopener">复算步骤与评测协议 ↗</a>
+    <a className="ledger" href="https://github.com/LAnthonyJ/soccer-match-forecasting/blob/epl-v1/docs/EVALUATION.md" target="_blank" rel="noopener">复算步骤与评测协议 ↗</a>
   </section>
 }
 
@@ -252,6 +252,6 @@ function MatchRecords({r,openMatch,partitioned}:{r:Scores;openMatch:OpenMatch;pa
 }
 
 export function Report({r,openMatch,publicSnapshot=false,partitioned=false,fixedSnapshot}:{r:Scores;openMatch:OpenMatch;publicSnapshot?:boolean;partitioned?:boolean;fixedSnapshot?:string}) {
-  return <div className="report"><MarketReport r={r}/><PilotReceipt r={r} openMatch={openMatch} publicSnapshot={publicSnapshot} fixedSnapshot={fixedSnapshot}/>
-    <HistorySummary r={r}/><MatchRecords r={r} openMatch={openMatch} partitioned={partitioned}/></div>
+  return <div className="report"><HistorySummary r={r}/><p>历史回放用过去比赛检验概率。命中率只看第一选择，对数损失与 Brier 分数越低越好。试运行与正式赛季独立统计。</p><MarketReport r={r}/><PilotReceipt r={r} openMatch={openMatch} publicSnapshot={publicSnapshot} fixedSnapshot={fixedSnapshot}/>
+    <MatchRecords r={r} openMatch={openMatch} partitioned={partitioned}/></div>
 }

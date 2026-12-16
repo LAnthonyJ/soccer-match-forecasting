@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from epl_agent import fan, service, snapshot
 from epl_agent.analysis import displayed_percent
 
-DEFAULT_SITE = "https://lanthonyj.github.io/worldcup_prediction"
+DEFAULT_SITE = "https://lanthonyj.github.io/soccer-match-forecasting"
 CARD_FIELDS = ("id", "season", "round", "date", "home", "away", "hg", "ag", "kickoff_utc", "schedule_status")
 
 
@@ -135,7 +135,7 @@ def main():
     parser.add_argument("snapshot",type=Path,help="directory containing the fixed snapshot.json")
     parser.add_argument("--site",default=DEFAULT_SITE)
     parser.add_argument("--commit",default=(ROOT/".github/epl-public-data-sha").read_text().strip())
-    parser.add_argument("--repo",default="LAnthonyJ/worldcup_prediction")
+    parser.add_argument("--repo",default="LAnthonyJ/soccer-match-forecasting")
     parser.add_argument("--issue",type=int,default=1)
     args = parser.parse_args()
     try:

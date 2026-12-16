@@ -58,6 +58,29 @@ def attach(games, fixtures, versions, ledger, report, deployments, now):
                 trace["score_committed_at"] = stored
                 trace["score_processing_seconds"] = (instant(stored)-instant(trace["result_at"])).total_seconds()
         game["trace"] = trace
+        # The compact receipt survives kickoff, unlike a live preview.
+        def receipt(row, current=False):
+            body = row.get("payload") or {}
+            if not body.get("a"):
+                return None
+            status = trace["witness_status"] if current else "superseded"
+            return dict(id=fid, revision=row["revision"], kickoff=row["kickoff"],
+                        cutoff=body["cutoff"], frozen=body["frozen"], model_version=body["model_version"],
+                        a=body["a"], hash=row["hash"], evidence=row.get("evidence"),
+                        witnessed=row.get("witnessed"), witness_status=status,
+                        settlement=trace["settlement"] if current else "schedule_changed",
+                        score=trace["score"] if current and status=="verified" and not m.get("source_conflict") else None)
+        if payload:
+            game["frozen_record"] = receipt(record, True)
+        previous = [receipt(r) for r in receipts[fid] if r is not record and r.get("payload")]
+        if previous:
+            game["superseded"] = [r for r in previous if r]
+        results = {}
+        for v in sorted(history[fid], key=lambda x:x.get("observed_at","")):
+            if v.get("result_observed_at") and v.get("hg") is not None:
+                results[v["result_observed_at"]] = [v["hg"],v["ag"]]
+        if len(results)>1 and not m.get("source_conflict"):
+            game["result_history"] = list(results.items())
         if trace["score"]:
             score = trace["score"]
             message = f"模型 A 本场对数损失 {score['log_loss']:.4f}，Brier 分数 {score['brier']:.4f}。"

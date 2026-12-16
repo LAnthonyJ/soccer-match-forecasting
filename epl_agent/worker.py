@@ -132,7 +132,7 @@ def publish_snapshot(root):
 
 
 def run(*, publish=False, publish_snapshot_enabled=False, once=False):
-    from . import freezing
+    from . import freezing, observations
     root = root_dir()
     # A slow sync, deploy or witness never owns the capture executor.
     jobs = {"capture":(lambda:freezing.capture(False),20),
@@ -151,6 +151,7 @@ def run(*, publish=False, publish_snapshot_enabled=False, once=False):
                    upcoming<=instant(m["kickoff_utc"])<=upcoming+timedelta(minutes=35)
                    for m in data.load_matches(root/"fixtures.sqlite3")):
                 freezing.prepare()
+        jobs["observations"] = (observations.collect,90)
         jobs["prepare"] = (warm,300)
     due = {key:0 for key in jobs}
     pending, errors, failures, attempted = {}, {}, {}, set()

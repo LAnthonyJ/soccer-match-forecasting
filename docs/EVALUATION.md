@@ -35,21 +35,21 @@ python -m epl_agent export ./site --snapshot ./public-input
 
 1. 在采集机分别设置仅有目标仓库 Issues 写权限的 `EPL_GITHUB_TOKEN`、仅有该仓库 Contents 写权限的 `EPL_SNAPSHOT_GITHUB_TOKEN`，以及个人 `ODDS_API_KEY`。将前述见证仓库和 issue 绑定到可信配置。先运行 `register`、`witness` 发布协议，然后运行 `python -m epl_agent worker --publish --publish-snapshot`。采集进程独立调度来源同步、冻结、见证、上传和线上提交回读。需要立即重试时用 `python -m epl_agent snapshot publish ./public-input`。
 2. 发布只向专用数据分支追加提交。`public-data` 归项目发布工具管理。创建新分支或追加非强推更新失败时保留旧分支。独立仓库的默认分支 workflow 支持每三小时与手动构建。部署前在 Settings → Pages 选择 GitHub Actions，并允许相应代码分支部署到 `github-pages` 环境。通过仓库变量 `EPL_EVIDENCE_ISSUE` 固定预期 issue。
-3. 在 `LAnthonyJ/worldcup_prediction` 中使用 [英超见证 issue #1](https://github.com/LAnthonyJ/worldcup_prediction/issues/1) 与 `epl-v1` 代码分支。在该采集机设置 `EPL_PAGES_CODE_BRANCH=epl-v1`。发布者在 `public-data` 更新后，将其确切 SHA 写入 `epl-v1/.github/epl-public-data-sha`，触发该分支的 Pages 工作流。构建读取固定 SHA 上的数据，代码来自受信任的英超分支。构建失败保留前一次成功部署。`master` 用于原世界杯项目。
+3. 在 `LAnthonyJ/soccer-match-forecasting` 中使用 [英超见证 issue #1](https://github.com/LAnthonyJ/soccer-match-forecasting/issues/1) 与 `epl-v1` 代码分支。在该采集机设置 `EPL_PAGES_CODE_BRANCH=epl-v1`。发布者在 `public-data` 更新后，将其确切 SHA 写入 `epl-v1/.github/epl-public-data-sha`，触发该分支的 Pages 工作流。构建读取固定 SHA 上的数据，代码来自受信任的英超分支。构建失败保留前一次成功部署。`master` 用于原世界杯项目。
 
 ### 从干净环境部署静态分支
 
-若维护者选用 Pages 的 “Deploy from a branch”，可使用以下独立路径。在新的工作目录中，以 Git Bash 执行。先从 GitHub 取英超代码和已发布的输入；安装依赖后，在空白 `EPL_AGENT_HOME` 下重新审计。对该仓库设置 `EPL_EVIDENCE_REPO=LAnthonyJ/worldcup_prediction`、`EPL_EVIDENCE_ISSUE=1`。脚本保留 gh-pages 上的其他站点路径。
+若维护者选用 Pages 的 “Deploy from a branch”，可使用以下独立路径。在新的工作目录中，以 Git Bash 执行。先从 GitHub 取英超代码和已发布的输入；安装依赖后，在空白 `EPL_AGENT_HOME` 下重新审计。对该仓库设置 `EPL_EVIDENCE_REPO=LAnthonyJ/soccer-match-forecasting`、`EPL_EVIDENCE_ISSUE=1`。脚本保留 gh-pages 上的其他站点路径。
 
 ```sh
 set -euo pipefail
-repo=https://github.com/LAnthonyJ/worldcup_prediction.git
+repo=https://github.com/LAnthonyJ/soccer-match-forecasting.git
 git clone --single-branch --branch epl-v1 "$repo" epl-code
 git clone --single-branch --branch public-data "$repo" epl-input
 if [[ -f epl-code/.github/epl-public-data-sha ]]; then
   git -C epl-input checkout --detach "$(cat epl-code/.github/epl-public-data-sha)"
 fi
-export EPL_EVIDENCE_REPO=LAnthonyJ/worldcup_prediction EPL_EVIDENCE_ISSUE=1
+export EPL_EVIDENCE_REPO=LAnthonyJ/soccer-match-forecasting EPL_EVIDENCE_ISSUE=1
 export EPL_AGENT_HOME="$PWD/clean-epl-home"
 python -m pip install -c epl-code/requirements.lock ./epl-code
 python -m epl_agent snapshot verify epl-input
@@ -69,7 +69,7 @@ git -C epl-site commit -m "Publish audited EPL dashboard"
 git -C epl-site push origin HEAD:gh-pages
 ```
 
-选择 `gh-pages` 分支根目录后，英超部署路径为 `/worldcup_prediction/epl/`。同一仓库每次采用一种 Pages 发布方式。
+选择 `gh-pages` 分支根目录后，英超部署路径为 `/soccer-match-forecasting/epl/`。同一仓库每次采用一种 Pages 发布方式。
 
 ### Verification in English
 
@@ -82,7 +82,7 @@ Export the collector inputs with `epl-agent snapshot export DIR`. On an independ
 
 ```powershell
 $collector = '.\scripts\windows-collector.ps1'
-$settings = @{Python=(Get-Command python.exe).Source; Repository='LAnthonyJ/worldcup_prediction'; Issue=1}
+$settings = @{Python=(Get-Command python.exe).Source; Repository='LAnthonyJ/soccer-match-forecasting'; Issue=1}
 & $collector Backup
 & $collector Configure -SecretName EPL_GITHUB_TOKEN
 & $collector Configure -SecretName EPL_SNAPSHOT_GITHUB_TOKEN

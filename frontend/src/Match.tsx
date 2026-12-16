@@ -1,3 +1,4 @@
+import { Replay } from './Archive'
 import { AnalysisPanel } from './Analysis'
 import { TeamMark } from './TeamMark'
 import { type Fixture, type Triple, nameOf, fmtTime, pct, sides, difference, weekOf } from './data'
@@ -66,6 +67,7 @@ export function Match({f,batchId}:{f:Fixture;batchId?:string;openAsk?:(q:string)
     {phase==='unscheduled'&&<p className="fan-match-note">开球时刻经核实后，这里将显示可用的赛前预测。</p>}
     {phase==='waiting'&&<p className="fan-match-note">已过开球时间，正在等待确认比分。</p>}
     {phase==='conflict'&&<p className="fan-match-note">两家数据来源的记录不同，待核实后显示终场比分。</p>}
+    <Replay key={f.id} f={f} scheduled={phase==='scheduled'}/>
     <div className="fan-sources"><a href={'./about.html?fixture='+encodeURIComponent(f.id)}>本场数据来源与方法 ↗</a></div>
   </article>
 }

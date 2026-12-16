@@ -1,0 +1,15 @@
+.watch,.replay{font-size:.88rem;line-height:1.65;overflow-wrap:anywhere;color:#285554}
+.watch{margin:.6rem 0}.watch .delay{color:#854515;background:#fff4db;border-left:3px solid #d68c29;padding:.5rem .8rem}
+.watch details,.replay{margin-top:.65rem;padding:.7rem 1rem;background:#f0f7f5;border-radius:.8rem}
+.watch summary,.replay summary{cursor:pointer;font-weight:650}
+.watch section{margin-top:.75rem;border-top:1px solid #c4dcd6;padding-top:.7rem}
+.watch button,.replay button{border:1px solid #a3ccc3;background:white;padding:.48rem .8rem;border-radius:1.5rem;margin:4px 5px 4px 0;color:#20554d;cursor:pointer}
+.watch button[aria-pressed=true],.replay button:first-of-type{color:white;background:#155f56}
+.watch a,.replay a{color:#15615b;text-decoration:underline}
+.fan-mast>a:not(.fan-brand){white-space:nowrap;font-size:14px}
+@media(max-width:600px){.fan-mast{gap:12px!important;flex-wrap:wrap}.fan-zone{display:none!important}.watch button,.replay button{min-height:44px}}
+
+.frozen-odds{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:.6rem;text-align:center}
+.frozen-odds span{padding:.45rem;background:white;border-radius:.5rem}
+.frozen-odds b{display:block;font-size:1.18rem;letter-spacing:-.03em}
+.replay p{margin:.55rem 0}

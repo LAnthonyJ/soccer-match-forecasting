@@ -14,6 +14,35 @@ SUMMARY_KEYS = ("id","season","kickoff","cutoff","frozen","a","market","b","mode
 MAINTAINER = {"OWNER","MEMBER","COLLABORATOR"}
 
 
+OLD = "https://github.com/LAnthonyJ/worldcup_prediction/issues/1"
+CURRENT = "https://github.com/LAnthonyJ/soccer-match-forecasting/issues/1"
+
+
+def lookup(url):
+    # Resolve only the two original receipts. Never rewrite signed ledger data.
+    if url in (OLD, OLD+"#issuecomment-7161679173", OLD+"#issuecomment-7202154858"):
+        return CURRENT + url[len(OLD):]
+    return url
+
+
+def issue_of(url):
+    return lookup(url).split("#")[0]
+
+
+def identity(client, headers, api, repo, issue):
+    if issue == CURRENT:
+        if repo.get("id") != 1285985718:
+            raise ValueError("Unexpected repository ID")
+        r = client.get(api+"/issues/1", headers=headers, timeout=10, allow_redirects=False)
+        if r.status_code != 200 or r.json().get("id") != 6603713915 or r.json().get("html_url") != CURRENT:
+            raise ValueError("Unexpected issue ID")
+
+
+def comment_id(c, issue):
+    if issue == CURRENT and c["html_url"] != CURRENT+"#issuecomment-"+str(c["id"]):
+        raise ValueError("Unexpected comment ID")
+
+
 def comment_api(url):
     """Build only the GitHub REST issue-comment endpoint; never follow caller-supplied URLs."""
     m = _COMMENT.fullmatch(url) if isinstance(url,str) else None
@@ -37,6 +66,7 @@ def audit_public(ledger, session=None, *, expected_issue=None, as_of=None):
             headers["Authorization"] = "Bearer "+token
     cache, public_repos, errors, verified = {}, {}, [], {}
     inventory = None
+    expected_issue = lookup(expected_issue)
 
     def read_inventory():
         if not _COMMENT.fullmatch(expected_issue+"#issuecomment-1"):
@@ -45,6 +75,7 @@ def audit_public(ledger, session=None, *, expected_issue=None, as_of=None):
         response = client.get(api,headers=headers,timeout=12,allow_redirects=False)
         if response.status_code != 200 or response.json().get("private") is not False:
             raise ValueError("Configured witness repository is not publicly readable")
+        identity(client, headers, api, response.json(), expected_issue)
         url = api+"/issues/"+expected_issue.rsplit("/",1)[1]+"/comments"
         docs = {}
         page = 1
@@ -56,6 +87,7 @@ def audit_public(ledger, session=None, *, expected_issue=None, as_of=None):
             if not isinstance(items,list):
                 raise ValueError("Invalid evidence inventory")
             for c in items:
+                comment_id(c, expected_issue)
                 if c["html_url"].split("#")[0]!=expected_issue:
                     raise ValueError("Evidence from another issue")
                 if as_of is None or instant(c["created_at"])<=instant(as_of):
@@ -65,6 +97,7 @@ def audit_public(ledger, session=None, *, expected_issue=None, as_of=None):
             page += 1
 
     def verify(url, at, header, text):
+        url = lookup(url)
         api_url = comment_api(url)
         if url not in cache:
             try:
@@ -73,6 +106,7 @@ def audit_public(ledger, session=None, *, expected_issue=None, as_of=None):
                     if repo_url not in public_repos:
                         visibility = client.get(repo_url,headers=headers,timeout=8,allow_redirects=False)
                         public_repos[repo_url] = visibility.status_code == 200 and visibility.json().get("private") is False
+                        identity(client, headers, repo_url, visibility.json(), issue_of(url))
                     if not public_repos[repo_url]:
                         raise ValueError("Repository is private or no longer accessible")
                 if inventory is not None:
@@ -84,6 +118,7 @@ def audit_public(ledger, session=None, *, expected_issue=None, as_of=None):
                     if resp.status_code != 200:
                         raise ValueError(f"GitHub returned HTTP {resp.status_code}")
                     comment = resp.json()
+                comment_id(comment, issue_of(url))
                 if (comment["html_url"] != url or instant(comment["created_at"]) != instant(comment["updated_at"])
                         or not isinstance(comment["body"], str)):
                     raise ValueError("Comment was changed or its URL does not match")
@@ -112,7 +147,7 @@ def audit_public(ledger, session=None, *, expected_issue=None, as_of=None):
                     return {"ok":True,"registration_ok":False,"forecasts":{},"verified":0,
                             "checked_at":datetime.now(timezone.utc).isoformat(),"errors":[]}
             verify(reg_evidence.get("url"),reg_evidence.get("at"),"protocol "+reg_digest,canonical(reg))
-            if inventory is not None and inventory[reg_evidence["url"]].get("author_association") not in MAINTAINER:
+            if inventory is not None and inventory[lookup(reg_evidence["url"])].get("author_association") not in MAINTAINER:
                 raise ValueError("Protocol witness must be published by a repository maintainer")
             if not reg:
                 raise ValueError("Missing registration")
@@ -128,16 +163,16 @@ def audit_public(ledger, session=None, *, expected_issue=None, as_of=None):
             try:
                 if digest(p) != row["hash"] or p["protocol_hash"] != reg_digest:
                     raise ValueError("Forecast or registration digest mismatch")
-                if row["evidence"].split("#")[0] != reg_evidence["url"].split("#")[0]:
+                if issue_of(row["evidence"]) != issue_of(reg_evidence["url"]):
                     raise ValueError("Forecast witness is in a different issue")
                 verify(row["evidence"],row["witnessed"],"forecast "+row["hash"],canonical(_summary(p)))
-                if inventory is not None and inventory[row["evidence"]]["user"]["id"]!=inventory[reg_evidence["url"]]["user"]["id"]:
+                if inventory is not None and inventory[lookup(row["evidence"])]["user"]["id"]!=inventory[lookup(reg_evidence["url"])]["user"]["id"]:
                     raise ValueError("Forecast published by a different registration identity")
                 verified[row["hash"]] = {"url":row["evidence"],"at":row["witnessed"]}
             except (ValueError,KeyError,TypeError,AttributeError) as exc:
                 errors.append({"kind":"forecast","id":row.get("id"),"error":str(exc)})
         if inventory is not None and reg_ok:
-            author = inventory[reg_evidence["url"]]["user"]["id"]
+            author = inventory[lookup(reg_evidence["url"])]["user"]["id"]
             announced = set()
             for c in inventory.values():
                 if c["user"]["id"]!=author or not c["body"].startswith("EPL T-24h · SHA-256\n\n"):
@@ -196,12 +231,12 @@ def _claim_witness(root, issue_url, now):
         if not reg:
             raise ValueError("Register a model first.")
         witness = read_value(db, "registration_evidence")
-        if witness and witness["url"].split("#")[0] != issue_url:
+        if witness and issue_of(witness["url"]) != issue_url:
             raise ValueError("Configured issue differs from the registration witness")
         batch = read_value(db, "witness_outbox")
         recovery = bool(batch)
         if batch:
-            if batch["issue"] != issue_url or batch["protocol"] != digest(reg):
+            if lookup(batch["issue"]) != issue_url or batch["protocol"] != digest(reg):
                 raise ValueError("Pending witness belongs to another issue or registration")
             if instant(batch["lease_until"]) > now:
                 return None, False
@@ -253,7 +288,8 @@ def publish(root=None, *, session=None, clock=lambda:datetime.now(timezone.utc))
     token = os.environ.get("EPL_GITHUB_TOKEN")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo) or not issue.isdecimal() or not token:
         raise ValueError("Set EPL_EVIDENCE_REPO, EPL_EVIDENCE_ISSUE and EPL_GITHUB_TOKEN for public witnessing.")
-    issue_url = f"https://github.com/{repo}/issues/{issue}"
+    issue_url = lookup(f"https://github.com/{repo}/issues/{issue}")
+    repo = issue_url.split("github.com/")[1].split("/issues/")[0]
     batch, recovery = _claim_witness(root, issue_url, instant(clock()))
     if not batch:
         return {"published":0}
@@ -268,6 +304,7 @@ def publish(root=None, *, session=None, clock=lambda:datetime.now(timezone.utc))
         check.raise_for_status()
         if check.json().get("private") is not False:
             raise ValueError("Evidence must be publicly readable.")
+        identity(client, headers, base, check.json(), issue_url)
         comment = _recover_witness(client, headers, comments_url, batch) if recovery else None
         if comment is None:
             # Recovery can take several pages. A second process may have taken
@@ -286,6 +323,7 @@ def publish(root=None, *, session=None, clock=lambda:datetime.now(timezone.utc))
                 or comment["html_url"].split("#")[0] != issue_url):
             raise ValueError("The public witness does not match the submitted hashes.")
         comment_api(comment["html_url"])
+        comment_id(comment, issue_url)
         stamp = instant(comment["created_at"]).isoformat()
         with database(root) as db:
             db.execute("BEGIN IMMEDIATE")

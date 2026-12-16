@@ -1,14 +1,18 @@
 # 英超观察台 · EPL Prediction Agent
 
+[一分钟复盘](docs/REPLAY.md) · [森林 3–2 切尔西](https://lanthonyj.github.io/soccer-match-forecasting/#/match/2026-27_nottingham-forest_chelsea) · [模型成绩](https://lanthonyj.github.io/soccer-match-forecasting/#/report) · [平局校准实验](research/)
+
+试运行的首场可核验复盘保留了开球前的 37.7% / 27.3% / 35.0%。请同时查看快照时间和最新确认比分日期。未见证的预测不进入正式统计。
+
 [English](README.en.md) · [数据来源](docs/DATA.md) · [模型卡](docs/MODEL.md) · [市场验证协议](docs/EVALUATION.md)
 
-**免登录看本轮英超，点开比赛看预测，赛后看确认比分。** [打开在线比赛看板](https://lanthonyj.github.io/worldcup_prediction/)
+**免登录看本轮英超，点开比赛看预测，赛后看确认比分。** [打开在线比赛看板](https://lanthonyj.github.io/soccer-match-forecasting/)
 
 | 你想做什么 | 可以这样试 |
 |---|---|
-| 看懂一场预测 | 2026 年 11 月 26 日的森林对切尔西赛前预览给出森林胜 37.7%、平局 27.3%、切尔西胜 35.0%。当时最可能的单一比分是 1–1（约 13.0%）。[打开这场比赛](https://lanthonyj.github.io/worldcup_prediction/#/match/2026-27_nottingham-forest_chelsea) · [固定批次验收](docs/FAN-RELEASE-2026-11-26.md) |
+| 看懂一场预测 | 2026 年 11 月 26 日的森林对切尔西赛前预览给出森林胜 37.7%、平局 27.3%、切尔西胜 35.0%。当时最可能的单一比分是 1–1（约 13.0%）。[打开这场比赛](https://lanthonyj.github.io/soccer-match-forecasting/#/match/2026-27_nottingham-forest_chelsea) · [固定批次验收](docs/FAN-RELEASE-2026-11-26.md) |
 | 留在原页追问 | 在“问这场”输入“阿森纳下一场踢谁”，再问“那场几点开球”。回答会标出对阵、数据截止和依据。说“本页这场”即可回到原对阵。也可以查最近五场英超、上次交锋和按已确认比分计算的积分榜。 |
-| 核对完场结果 | 在赛程行或分享链接查看确认比分，通过“本场数据来源与方法”核对记录。[布莱顿 2–0 布伦特福德](https://lanthonyj.github.io/worldcup_prediction/#/match/2026-27_brighton-hove-albion_brentford) |
+| 核对完场结果 | 在赛程行或分享链接查看确认比分，通过“本场数据来源与方法”核对记录。[布莱顿 2–0 布伦特福德](https://lanthonyj.github.io/soccer-match-forecasting/#/match/2026-27_brighton-hove-albion_brentford) |
 
 公开看板使用设备当地时间。主胜、平局、客胜指常规时间含补时。赛前预览会随数据更新，正式预测以开球前 24 小时的冻结记录为准。免密钥问答直接引用可核验的比赛资料；伤停、首发或球员进球概率缺少依据时，会说明具体缺项。
 
@@ -19,7 +23,7 @@
 准备 Git 和 Python 3.11–3.13。发布包自带前端、模型及 26 个完整赛季的 9,880 场比分。安装依赖后，可离线体验，无需 Node、账号或 API 密钥。英超项目位于该仓库的 `epl-v1` 分支。
 
 ```sh
-git clone -b epl-v1 --single-branch https://github.com/LAnthonyJ/worldcup_prediction.git epl-prediction-agent
+git clone -b epl-v1 --single-branch https://github.com/LAnthonyJ/soccer-match-forecasting.git epl-prediction-agent
 cd epl-prediction-agent
 ```
 
@@ -47,7 +51,7 @@ python3 -m venv .venv
 
 ## 核对一场比赛的全流程
 
-当前软件版本为 **1.0.0rc1**。2026 年 11 月 26 日验收中，同一组 48 道问题在 Flask、静态网页和模拟生产网关得到 144 个正确答案。公网匿名复算也核对了整轮 10 场的开球时间、预测状态和显示概率。生产 DeepSeek 调用与真实市场配对另行验收。达到实赛条件后，成绩页会列出可核验样本和评分。[验收记录](docs/FAN-RELEASE-2026-11-26.md) · [自动化测试](https://github.com/LAnthonyJ/worldcup_prediction/actions/runs/45788121445) · [公开成绩](https://lanthonyj.github.io/worldcup_prediction/#/report) · [AI 服务配置](docs/ANALYSIS.md)
+当前软件版本为 **1.0.0rc1**。2026 年 11 月 26 日验收中，同一组 48 道问题在 Flask、静态网页和模拟生产网关得到 144 个正确答案。公网匿名复算也核对了整轮 10 场的开球时间、预测状态和显示概率。生产 DeepSeek 调用与真实市场配对另行验收。达到实赛条件后，成绩页会列出可核验样本和评分。[验收记录](docs/FAN-RELEASE-2026-11-26.md) · [自动化测试](https://github.com/LAnthonyJ/soccer-match-forecasting/actions/runs/45788121445) · [公开成绩](https://lanthonyj.github.io/soccer-match-forecasting/#/report) · [AI 服务配置](docs/ANALYSIS.md)
 
 研究成绩页和下列命令可核对赛程版本、实际冻结、公开见证和赛后结算。模型 A 的前瞻成绩包括按时见证并通过审核的独立预测；同期报价足够的比赛还进入市场与模型 B 的配对成绩。真实比赛链接以成绩页的已核验记录为准。
 
@@ -84,6 +88,6 @@ python -m epl_agent backtest --formal
 
 ## GitHub Pages
 
-公开站从 `epl-v1` 构建，每次发布固定到 `public-data` 的一个提交。线上批次标记提供完整提交号；用它可在数据分支找到该次的 `snapshot.json`，并在见证账本核对赛前摘要。维护者在采集机运行 `python -m epl_agent worker --publish --publish-snapshot`。原始书商报价保存在本地。[当前线上批次标记](https://lanthonyj.github.io/worldcup_prediction/public-data-commit.txt) · [公开数据分支](https://github.com/LAnthonyJ/worldcup_prediction/tree/public-data) · [赛前见证账本](https://github.com/LAnthonyJ/worldcup_prediction/issues/1) · [维护步骤](docs/EVALUATION.md)
+公开站从 `epl-v1` 构建，每次发布固定到 `public-data` 的一个提交。线上批次标记提供完整提交号；用它可在数据分支找到该次的 `snapshot.json`，并在见证账本核对赛前摘要。维护者在采集机运行 `python -m epl_agent worker --publish --publish-snapshot`。原始书商报价保存在本地。[当前线上批次标记](https://lanthonyj.github.io/soccer-match-forecasting/public-data-commit.txt) · [公开数据分支](https://github.com/LAnthonyJ/soccer-match-forecasting/tree/public-data) · [赛前见证账本](https://github.com/LAnthonyJ/soccer-match-forecasting/issues/1) · [维护步骤](docs/EVALUATION.md)
 
-历史比分来自 openfootball（CC0）。当季合并数据库注明 OpenLigaDB 并按 ODbL 1.0 提供，可在已核验数据包部署的站点下载[当季合并数据库](https://lanthonyj.github.io/worldcup_prediction/merged-seasons.json)。[OpenLigaDB 许可](https://www.openligadb.de/en/license)
+历史比分来自 openfootball（CC0）。当季合并数据库注明 OpenLigaDB 并按 ODbL 1.0 提供，可在已核验数据包部署的站点下载[当季合并数据库](https://lanthonyj.github.io/soccer-match-forecasting/merged-seasons.json)。[OpenLigaDB 许可](https://www.openligadb.de/en/license)

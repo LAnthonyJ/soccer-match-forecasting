@@ -10,7 +10,7 @@ import sqlite3
 import numpy as np
 
 from .market import PROTOCOL, digest, instant, read_value, root_dir
-from .evidence import comment_api
+from .evidence import comment_api, issue_of
 
 
 def metrics(rows, key):
@@ -120,7 +120,7 @@ def _valid_capture(m, row, reg, witness, now, *, legacy_pair_window=False):
                 and row["reason"] == "paired" and instant(row["observed"]) == received
                 and instant(p["schedule_observed_at"]) <= received
                 and instant(witness["at"]) <= received
-                and row["evidence"].split("#")[0] == witness["url"].split("#")[0]
+                and issue_of(row["evidence"]) == issue_of(witness["url"])
                 and _in_capture_window(received,frozen,cutoff,legacy_pair_window=legacy_pair_window)
                 and frozen.replace(microsecond=0) <= instant(row["witnessed"]) <= cutoff
                 and p["model_version"] == reg["model"] == p["prediction"]["model_version"]
@@ -166,7 +166,7 @@ def _independent_reason(match, row, reg, witness, audit, cutoff, now):
         witnessed = instant(row["witnessed"])
         if witnessed > cutoff:
             return "late_witness"
-        if (row["evidence"].split("#")[0] != witness["url"].split("#")[0]
+        if (issue_of(row["evidence"]) != issue_of(witness["url"])
                 or witnessed < frozen.replace(microsecond=0) or witnessed > now):
             return "unverified_forecast"
     except (KeyError,TypeError,ValueError,OverflowError):
