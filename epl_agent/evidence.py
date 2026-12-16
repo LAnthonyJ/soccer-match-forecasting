@@ -222,7 +222,7 @@ def audit_and_store(root=None, session=None):
     return report
 
 
-def _claim_witness(root, issue_url, now):
+def _claim_witness(root, issue_url, now, *, timely_only=False):
     # Keep the exact body across timeouts and restarts. Never hold the collector's
     # SQLite write lock while talking to GitHub.
     with database(root) as db:
@@ -243,8 +243,9 @@ def _claim_witness(root, issue_url, now):
         else:
             rows = db.execute("""SELECT hash,payload FROM captures
                 WHERE hash IS NOT NULL AND evidence IS NULL
+                  AND (?=0 OR julianday(kickoff)-1 >= julianday(?))
                 ORDER BY CASE WHEN julianday(kickoff)-1 >= julianday(?) THEN 0 ELSE 1 END,
-                         julianday(kickoff), fixture LIMIT 40""", (now.isoformat(),)).fetchall()
+                         julianday(kickoff), fixture LIMIT 40""", (int(timely_only),now.isoformat(),now.isoformat())).fetchall()
             if witness and not rows:
                 return None, False
             lines = [] if witness else ["protocol "+digest(reg), canonical(reg)]
@@ -282,7 +283,7 @@ def _recover_witness(client, headers, comments_url, batch):
         page += 1
 
 
-def publish(root=None, *, session=None, clock=lambda:datetime.now(timezone.utc)):
+def publish(root=None, *, session=None, timely_only=False, clock=lambda:datetime.now(timezone.utc)):
     repo = os.environ.get("EPL_EVIDENCE_REPO","")
     issue = os.environ.get("EPL_EVIDENCE_ISSUE","")
     token = os.environ.get("EPL_GITHUB_TOKEN")
@@ -290,7 +291,7 @@ def publish(root=None, *, session=None, clock=lambda:datetime.now(timezone.utc))
         raise ValueError("Set EPL_EVIDENCE_REPO, EPL_EVIDENCE_ISSUE and EPL_GITHUB_TOKEN for public witnessing.")
     issue_url = lookup(f"https://github.com/{repo}/issues/{issue}")
     repo = issue_url.split("github.com/")[1].split("/issues/")[0]
-    batch, recovery = _claim_witness(root, issue_url, instant(clock()))
+    batch, recovery = _claim_witness(root, issue_url, instant(clock()), timely_only=timely_only)
     if not batch:
         return {"published":0}
     client = session or requests.Session()
@@ -314,7 +315,16 @@ def publish(root=None, *, session=None, clock=lambda:datetime.now(timezone.utc))
                 active = read_value(db,"witness_outbox") or {}
                 if active.get("claim") != batch["claim"]:
                     return {"published":0,"status":"claim_changed"}
-                active["lease_until"] = (instant(clock())+timedelta(seconds=60)).isoformat()
+                now = instant(clock())
+                # Always search for a lost receipt first. Never post an expired
+                # forecast from an unattended worker after an outage.
+                if timely_only and any(instant(json.loads(line)["cutoff"]) < now
+                        for header,line in zip(batch["body"].splitlines()[2::2],batch["body"].splitlines()[3::2])
+                        if header.startswith("forecast ")):
+                    write_value(db,"last_expired_outbox",active)
+                    db.execute("DELETE FROM state WHERE key='witness_outbox'")
+                    return {"published":0,"status":"expired"}
+                active["lease_until"] = (now+timedelta(seconds=60)).isoformat()
                 write_value(db,"witness_outbox",active)
             response = client.post(comments_url,headers=headers,json={"body":batch["body"]},timeout=15)
             response.raise_for_status()

@@ -108,7 +108,7 @@ def witness_pending(root):
         registration = read_value(db,"registration_evidence")
         waiting = db.execute("SELECT 1 FROM captures WHERE hash IS NOT NULL AND evidence IS NULL LIMIT 1").fetchone()
     if waiting or not registration:
-        evidence.publish(root)
+        evidence.publish(root, timely_only=True)
 
 
 def publish_snapshot(root):

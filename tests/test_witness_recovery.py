@@ -86,6 +86,23 @@ class WitnessRecoveryTests(unittest.TestCase):
             row = db.execute("SELECT payload,witnessed FROM captures").fetchone()
             self.assertGreater(row["witnessed"], json.loads(row["payload"])["cutoff"])
 
+    def test_worker_recovers_but_does_not_backfill_expired_outbox(self):
+        from epl_agent.market import write_value
+        with database(self.root) as db:
+            write_value(db,"registration_evidence",dict(url=self.issue+"#issuecomment-1",at=self.now.isoformat()))
+        self.client.post.side_effect = requests.Timeout()
+        with self.assertRaises(requests.Timeout):
+            self.publish()
+        self.now += timedelta(days=3)
+        def run():
+            return publish(self.root, session=self.client, clock=lambda:self.now, timely_only=True)
+        self.assertEqual(run()["status"], "expired")
+        self.assertEqual(run()["published"], 0)
+        self.assertEqual(self.client.post.call_count, 1)
+        with database(self.root) as db:
+            self.assertTrue(read_value(db,"last_expired_outbox")["hashes"])
+            self.assertIsNone(db.execute("SELECT evidence FROM captures").fetchone()[0])
+
     def test_second_publisher_skips_inflight_claim(self):
         def nested(*args, **kwargs):
             self.assertEqual(self.publish()["published"],0)
