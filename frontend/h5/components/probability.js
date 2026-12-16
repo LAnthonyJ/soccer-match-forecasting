@@ -12,7 +12,3 @@ export function probabilityGrid(probabilities) {
     </div>
   `;
 }
-
-export function confidenceBadge(confidence) {
-  return `<span class="badge">Confidence ${(confidence * 100).toFixed(0)}%</span>`;
-}

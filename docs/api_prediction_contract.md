@@ -29,6 +29,8 @@ Always safe for public display.
     "probabilities": {"home": 0.24, "draw": 0.31, "away": 0.45},
     "top_scorelines": [[1,1,0.13], [0,1,0.12], [0,0,0.11]],
     "confidence": 0.57,
+    "prediction_mode": "blended",
+    "model_weight": 0.57,
     "lineup_data_status": "none",
     "data_updated_at": "2026-06-28T12:00:00+00:00"
   },
@@ -49,7 +51,9 @@ Always safe for public display.
 | model_version | string | Model version that produced this prediction |
 | data_version | string | Data source version identifier |
 | generated_at | ISO 8601 | Prediction generation timestamp |
-| confidence | float 0-1 | Model confidence level |
+| confidence | float 0-1 | Legacy mix field. Never a forecast probability. |
+| prediction_mode | string | model_only, market_only or blended |
+| model_weight | float 0-1 | Share of the model in the blend. Omit the badge on legacy snapshots without a mode. |
 | probabilities | object | {home, draw, away} win probabilities, sum = 1.0 |
 | top_scorelines | array | Top 3 scorelines as [[home, away, prob], ...] |
 | expected_goals | object | {home, away} expected goals |

@@ -1,10 +1,14 @@
 # Soccer Match Forecasting
 
-Estimate the outcome of an international football match from the command line, or explore scheduled fixtures in the mobile web app. Each forecast includes win, draw and loss probabilities, expected goals and likely scorelines.
+[Open the Premier League dashboard](https://lanthonyj.github.io/soccer-match-forecasting/) · [Replay Forest vs Chelsea](https://lanthonyj.github.io/soccer-match-forecasting/#/match/2026-27_nottingham-forest_chelsea) · [International quickstart](#run-your-first-forecast)
+
+**Premier League** · I built a match dashboard that keeps the original probabilities visible after kickoff. Compare the [public forecast](https://github.com/LAnthonyJ/soccer-match-forecasting/issues/1#issuecomment-7202154858) with the final score, then explore [a draw-calibration experiment](https://github.com/LAnthonyJ/soccer-match-forecasting/tree/epl-v1/research). The dashboard is in Chinese. The [one-minute guide](https://github.com/LAnthonyJ/soccer-match-forecasting/blob/epl-v1/docs/REPLAY.md) is in English.
+
+**International teams** · Estimate the outcome of an international football match from the command line, or explore scheduled fixtures in the mobile web app. Each forecast includes win, draw and loss probabilities, expected goals and likely scorelines.
 
 ## Forecasting international matches
 
-I backtested the model on **4,257 matches** held out by date. For a separate set of **193 tournament matches**, I originally reported **54.9%** accuracy for the model and **53.4%** for the odds-based baseline.
+I backtested the model on **4,257 matches** held out by date. For a separate set of **193 tournament matches**, I originally reported **54.9%** accuracy for the model and **53.4%** for the odds-based baseline. The [saved forecasts and scoring procedure](docs/evaluation/) reproduce the market figure only. These samples are separate from the Premier League study.
 
 ## Run your first forecast
 

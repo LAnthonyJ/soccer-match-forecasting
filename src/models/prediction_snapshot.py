@@ -34,7 +34,11 @@ class PredictionSnapshot:
     model_pipeline: dict | None = None
 
     def to_public_dict(self, tier: str = "basic") -> dict:
+        mode = ("market_only" if self.model_version == "market-baseline" else
+                "blended" if self.market_probs else "model_only")
         payload = {
+            "prediction_mode": mode,
+            "model_weight": {"model_only": 1.0, "market_only": 0.0, "blended": self.confidence}[mode],
             "match_id": self.match_id,
             "home_team": self.home_team,
             "away_team": self.away_team,

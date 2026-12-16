@@ -43,14 +43,14 @@ class DeepSeekAnalysisService:
         top_scores = payload.get("top_scorelines", [])[:5]
         return (
             "Write a concise pre-match World Cup analysis in English. "
-            "Cover home, draw and away probabilities, the most likely score, goal totals, confidence and risks. Use only the supplied data.\n"
+            "Cover home, draw and away probabilities, the most likely score, goal totals and risks. Never interpret a blend weight as confidence. Use only the supplied data.\n"
             f"Home team: {payload.get('home_team')}\n"
             f"Away team: {payload.get('away_team')}\n"
             f"Match outcome probabilities: {json.dumps(probs, ensure_ascii=False)}\n"
             f"Most likely scores: {json.dumps(top_scores, ensure_ascii=False)}\n"
             f"Probability of over 2.5 goals: {payload.get('over25')}\n"
             f"Probability that both teams score: {payload.get('btts')}\n"
-            f"Confidence: {payload.get('confidence')}\n"
+            f"Forecast method: {_method(payload)}\n"
             f"Lineup status: {payload.get('lineup_data_status')}\n"
             f"Data update time: {payload.get('data_updated_at')}\n"
             f"End with this exact line: {RISK_DISCLAIMER}"
@@ -66,7 +66,7 @@ class DeepSeekAnalysisService:
             f"draw {round((probs.get('draw') or 0) * 100, 1)}%, "
             f"away win {round((probs.get('away') or 0) * 100, 1)}%. "
             f"Most likely score: {first[0]}-{first[1]}. "
-            f"Model confidence: {round((payload.get('confidence') or 0) * 100, 1)}%. "
+            f"{_method(payload)} "
         )
         return self._ensure_disclaimer(analysis)
 
@@ -125,3 +125,11 @@ class DeepSeekAnalysisService:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         cache_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         return result
+
+
+def _method(payload):
+    mode = payload.get("prediction_mode")
+    weight = payload.get("model_weight")
+    if mode == "blended" and isinstance(weight, (float, int)) and 0 <= weight <= 1:
+        return f"Model weight in market blend: {weight:.1%}."
+    return {"model_only": "Model-only forecast.", "market_only": "Market baseline."}.get(mode, "")
